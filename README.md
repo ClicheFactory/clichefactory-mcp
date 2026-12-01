@@ -106,7 +106,7 @@ The server defaults to **service mode** (ClicheFactory cloud). Local mode is ava
 
 - **`service`** *(recommended)* — Uses the ClicheFactory cloud service. Requires a ClicheFactory API key. Supports all extraction modes including trained pipelines and robust verification. Best extraction quality out of the box.
 
-- **`local`** *(advanced)* — Runs extraction on your machine. You bring your own LLM key (BYOK). Requires `pip install "clichefactory-mcp[local]"` (~2 GB of parsing/OCR dependencies) plus system binaries (tesseract, LibreOffice). Quality depends on your local setup.
+- **`local`** *(advanced)* — Runs extraction on your machine. You bring your own LLM key (BYOK). Requires the `local` extras, ~2 GB of parsing/OCR dependencies (`pip install "clichefactory-mcp[local]"`, or `uvx --from "clichefactory-mcp[local]" clichefactory-mcp`; see [Local mode](#local-mode-advanced)), plus system binaries (tesseract, LibreOffice). Quality depends on your local setup.
 
 ## Installation
 
@@ -126,6 +126,11 @@ For local-mode extraction (BYOK, runs on your machine), install with the local e
 ```bash
 pip install "clichefactory-mcp[local]"
 ```
+
+The client configs below start the server with `uvx`, which runs it in its own
+environment and ignores what you installed with `pip`. Plain `uvx clichefactory-mcp`
+installs the server **without** the local extras; for local mode, name them with
+`--from` (see [Local mode](#local-mode-advanced)).
 
 ## Configuration
 
@@ -211,14 +216,14 @@ openclaw skills install clichefactory
 
 ### Local mode (advanced)
 
-If you prefer BYOK extraction on your machine, install the local extras and set LLM credentials:
+If you prefer BYOK extraction on your machine, start the server with the local extras and set LLM credentials:
 
 ```json
 {
   "mcpServers": {
     "clichefactory": {
       "command": "uvx",
-      "args": ["clichefactory-mcp"],
+      "args": ["--from", "clichefactory-mcp[local]", "clichefactory-mcp"],
       "env": {
         "LLM_MODEL_NAME": "gemini/gemini-3-flash-preview",
         "LLM_API_KEY": "your-gemini-api-key"
@@ -227,6 +232,15 @@ If you prefer BYOK extraction on your machine, install the local extras and set 
   }
 }
 ```
+
+`uvx` keeps the local extras out unless `--from "clichefactory-mcp[local]"` names them: with
+plain `"args": ["clichefactory-mcp"]`, local-mode calls fail with missing modules (the
+`doctor` tool lists them). The first start downloads about 2 GB, so it can take a few
+minutes. You still need the system binaries (tesseract, LibreOffice).
+
+Without `uvx`, run the copy you installed with `pip install "clichefactory-mcp[local]"`:
+set `"command"` to the absolute path of its `clichefactory-mcp` executable (`which
+clichefactory-mcp` in the environment you installed it into) and leave `"args"` empty.
 
 Pass `mode="local"` explicitly in tool calls, or run `clichefactory configure --local` to set local as the default in `~/.clichefactory/config.toml`.
 

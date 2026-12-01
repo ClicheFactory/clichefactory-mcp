@@ -70,13 +70,15 @@ Shows the credit balance and, per extraction mode, how many pages it still buys.
 
 ## Local mode (advanced)
 
-For BYOK / on-machine extraction, install local extras and set LLM credentials:
+For BYOK / on-machine extraction, start the server with the local extras and set LLM credentials:
 
 ```bash
-openclaw mcp set clichefactory '{"command":"uvx","args":["clichefactory-mcp"],"env":{"LLM_MODEL_NAME":"gemini/gemini-3-flash-preview","LLM_API_KEY":"YOUR_KEY"}}'
+openclaw mcp set clichefactory '{"command":"uvx","args":["--from","clichefactory-mcp[local]","clichefactory-mcp"],"env":{"LLM_MODEL_NAME":"gemini/gemini-3-flash-preview","LLM_API_KEY":"YOUR_KEY"}}'
 ```
 
-Requires `pip install "clichefactory-mcp[local]"`.
+`uvx` runs the server in its own environment, so a `pip install` elsewhere doesn't reach it: the
+`--from "clichefactory-mcp[local]"` is what brings the local extras (about 2 GB on first start).
+With plain `"args":["clichefactory-mcp"]`, local-mode calls fail with missing modules.
 
 ## Supported File Types
 
