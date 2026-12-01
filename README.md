@@ -41,7 +41,7 @@ That's it — one env var (`CLICHEFACTORY_API_KEY`) or a config file, and you're
 
 ### `extract`
 
-The main tool. Pass a document file and a JSON schema — get structured data back.
+The main tool. Pass a document file and a JSON schema, or a saved config, and get structured data back.
 
 Supports all extraction modes:
 
@@ -49,13 +49,20 @@ Supports all extraction modes:
 |------|-------------|----------|
 | *(default)* | OCR + LLM extraction | Service API key (recommended) |
 | `fast` | Fastest pipeline | Service API key |
-| `trained` | Trained pipeline artifact | Service + `artifact_id` |
+| `trained` | Trained pipeline artifact | Service + `artifact_id` (or a `config_id` that has one) |
 | `robust` | Two-stage extract + verify | Service only |
-| `robust-trained` | Trained extract + verification | Service + `artifact_id` |
+| `robust-trained` | Trained extract + verification | Service + `artifact_id` (or a `config_id` that has one) |
 
 The schema can be provided as:
 - **File path**: absolute path to a `.json` schema file
 - **Inline dict**: the LLM constructs a JSON schema from the conversation (e.g., the user says *"extract the invoice number and total"* and the LLM builds `{"type": "object", "properties": {"invoice_number": {"type": "string"}, "total": {"type": "number"}}}`)
+
+**Saved configs (`config_id`).** Instead of a schema, pass the ID of a setup saved and
+published in the [ClicheFactory web app](https://clichefactory.com) (Library → Configs,
+`cfg-...`). It brings the schema, the extraction mode, a trained model if the user has one,
+and their own model key, so changing the fields in the web app needs nothing in the
+conversation. This is how a model trained in the web app is used from an assistant. Anything
+passed inline (`schema`, `extraction_mode`, `model`) overrides the config's value. Service mode only.
 
 In service mode, pass `include_cost: true` to see what the call cost. The output is then
 `{"result": <extracted data>, "cost": {"pages": 3, "credits_used": 30, "credits_per_page": 10}}`

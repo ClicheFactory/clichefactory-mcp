@@ -9,7 +9,7 @@ Use ClicheFactory when the user needs structured data extracted from documents, 
 
 The plugin provides the `clichefactory` MCP server with these tools:
 
-- `extract`: Extract structured JSON from a document using a JSON schema.
+- `extract`: Extract structured JSON from a document using a JSON schema, or a `config_id` saved in the ClicheFactory web app.
 - `draft_model`: Draft a schema from the user's plain-language list of fields; its `json_schema` goes straight into `extract`.
 - `to_markdown`: Convert a document to readable markdown before building a schema or debugging extraction.
 - `doctor`: Check configuration, dependencies, credentials, and system binaries.
@@ -28,11 +28,12 @@ Environment variables take precedence over the config file.
 
 ## Workflow
 
-1. If the user describes the fields but has no schema, call `draft_model` with their description. Tell them what its `notes` say, and use its `json_schema` as the schema. To change it, call `draft_model` again with `current_model` set to the returned `model`.
-2. Otherwise, if the user gives a document and no schema, call `to_markdown` first to inspect the contents, then build a JSON schema from the requested fields and the document.
-3. Call `extract` with the file path and schema (service mode is the default).
-4. If extraction returns validation errors, adjust the schema or field descriptions and retry.
-5. If extraction fails entirely, call `doctor` to check whether the API key is configured.
+1. If the user has a setup saved in the ClicheFactory web app (a `config_id`, `cfg-...`), pass it to `extract` instead of a schema: it brings the schema, the mode, any model they trained and their own model key.
+2. If the user describes the fields but has no schema, call `draft_model` with their description. Tell them what its `notes` say, and use its `json_schema` as the schema. To change it, call `draft_model` again with `current_model` set to the returned `model`.
+3. Otherwise, if the user gives a document and no schema, call `to_markdown` first to inspect the contents, then build a JSON schema from the requested fields and the document.
+4. Call `extract` with the file path and schema (service mode is the default).
+5. If extraction returns validation errors, adjust the schema or field descriptions and retry.
+6. If extraction fails entirely, call `doctor` to check whether the API key is configured.
 
 ## Schema Tips
 

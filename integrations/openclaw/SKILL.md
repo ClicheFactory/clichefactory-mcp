@@ -22,11 +22,12 @@ Verify with `openclaw mcp list`.
 
 ### extract
 
-Primary tool. Takes a document file path and a JSON schema, returns structured JSON matching the schema.
+Primary tool. Takes a document file path and a JSON schema (or a saved `config_id`), returns structured JSON matching the schema.
 
 **Parameters:**
 - `file` — absolute path to the document
-- `schema` — JSON schema (inline object or path to a `.json` file)
+- `schema` — JSON schema (inline object or path to a `.json` file); optional with `config_id`
+- `config_id` — a setup saved and published in the ClicheFactory web app (`cfg-...`). It brings the schema, the mode, any trained model and the user's own model key; inline values override it. This is how a trained model is used here. Service mode only.
 - `mode` — `"service"` (default, ClicheFactory cloud) or `"local"` (BYOK, advanced)
 - `extraction_mode` — omit for default OCR+LLM, or `"fast"` for multimodal LLM without OCR
 - `model` — LLM override, e.g. `"openai/gpt-4o"`
@@ -60,11 +61,12 @@ Shows the credit balance and, per extraction mode, how many pages it still buys.
 
 ## Workflow
 
-1. If the user describes the fields but has no schema, call `draft_model`, tell them what its `notes` say, and use its `json_schema`.
-2. Otherwise, call `to_markdown` to see the document, and build a JSON schema from what you see.
-3. Call `extract` with the file and schema (service mode is the default).
-4. If extraction returns validation errors, inspect them — the schema may need adjustment (wrong types, missing fields, etc.).
-5. If extraction fails entirely, call `doctor` to check whether the API key is configured.
+1. If the user has a setup saved in the ClicheFactory web app (a `config_id`), pass it to `extract` instead of a schema.
+2. If the user describes the fields but has no schema, call `draft_model`, tell them what its `notes` say, and use its `json_schema`.
+3. Otherwise, call `to_markdown` to see the document, and build a JSON schema from what you see.
+4. Call `extract` with the file and schema (service mode is the default).
+5. If extraction returns validation errors, inspect them — the schema may need adjustment (wrong types, missing fields, etc.).
+6. If extraction fails entirely, call `doctor` to check whether the API key is configured.
 
 ## Local mode (advanced)
 

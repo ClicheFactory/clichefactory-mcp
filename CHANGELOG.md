@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (pre-1.0: minor for additive features, patch for bugfix / dependency
 bump / docs).
 
+## [0.4.0] — 2026-12-01
+
+### Added
+
+- **`config_id` on `extract`.** Pass the ID of a setup saved and published in
+  the ClicheFactory web app (`cfg-...`) instead of a schema: it brings the
+  schema, the extraction mode, a trained model and the user's own model key,
+  so changes made there need nothing in the conversation. This is how a
+  trained model is used from an assistant. Anything passed inline (`schema`,
+  `extraction_mode`, `model`) overrides the config. Service mode only.
+  `schema` is now optional when `config_id` or `artifact_id` is given.
+
+### Changed
+
+- **`draft_model` calls the SDK** (`client.draft_model_async`) instead of its
+  own HTTP code. Same tool, same output. Retries after a lost response now
+  replay the draft instead of billing a second one, the same request within 24
+  hours returns the same draft, and a configured BYOK model and key are used
+  for the draft as they are for extraction.
+- Requires `clichefactory>=0.11.0`, which adds `draft_model`.
+
 ## [0.3.0] — 2026-11-23
 
 ### Added
