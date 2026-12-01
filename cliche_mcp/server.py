@@ -11,10 +11,11 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
+from clichefactory.errors import ModelDraftError
+
 from cliche_mcp.helpers import (
     build_client,
     format_error,
-    request_model_draft,
     resolve_schema,
     run_doctor,
 )
@@ -34,6 +35,10 @@ mcp = FastMCP(
         "Local mode (BYOK) is available via mode=\"local\" for advanced users.\n\n"
         "No schema yet? Call draft_model with what the user wants extracted, read its "
         "notes, then pass its json_schema to extract as the schema.\n\n"
+        "If the user has a setup saved in the ClicheFactory web app (a config_id, "
+        "cfg-...), pass it to extract instead of a schema: it brings the schema, the "
+        "mode, any model they trained and their own model key. This is how a trained "
+        "model is used from here.\n\n"
         "Schemas are JSON Schema. enum limits a field to listed values; pattern, "
         "minLength/maxLength and minimum/maximum are checked; a boolean field comes "
         "back as JSON true or false (null when an optional one isn't answered). "
@@ -51,7 +56,8 @@ mcp = FastMCP(
 @mcp.tool()
 async def extract(
     file: str,
-    schema: str | dict[str, Any],
+    schema: str | dict[str, Any] | None = None,
+    config_id: str | None = None,
     mode: str | None = None,
     extraction_mode: str | None = None,
     artifact_id: str | None = None,
@@ -61,10 +67,11 @@ async def extract(
     ocr_api_key: str | None = None,
     include_cost: bool = False,
 ) -> str:
-    """Extract structured data from a document using a JSON schema.
+    """Extract structured data from a document using a JSON schema or a saved config.
 
-    Takes a document file (PDF, image, DOCX, XLSX, CSV, EML, etc.) and a JSON
-    schema describing the fields to extract. Returns the extracted data as JSON.
+    Takes a document file (PDF, image, DOCX, XLSX, CSV, EML, etc.) and either a
+    JSON schema describing the fields to extract or a config_id. Returns the
+    extracted data as JSON.
 
     If extraction fails or returns a validation error, try:
     1. Calling doctor to verify the ClicheFactory API key is configured.
@@ -74,7 +81,8 @@ async def extract(
     Args:
         file: Absolute path to the document file.
         schema: Either an absolute file path to a JSON schema, or an inline
-            JSON schema object, e.g. the json_schema from draft_model. Example:
+            JSON schema object, e.g. the json_schema from draft_model. Required
+            unless config_id or artifact_id is given. Example:
             {"type": "object", "properties": {
                 "invoice_number": {"type": "string"},
                 "total": {"type": "number"},
@@ -85,6 +93,13 @@ async def extract(
             only ones accepted; pattern, minLength/maxLength and minimum/maximum
             are checked too, and a value that breaks one is a validation error.
             A boolean comes back as true or false, never as "yes"/"no".
+        config_id: ID of a setup the user saved and published in the
+            ClicheFactory web app (cfg-..., Library → Configs). It supplies the
+            schema, the extraction mode, a trained model if they have one, and
+            their own model key, so changes they make there need nothing here.
+            This is how a trained model reaches you. Anything you also pass
+            (schema, extraction_mode, model) overrides the config's value.
+            Service mode only.
         mode: Execution mode — "service" (ClicheFactory cloud, default) or
             "local" (BYOK, runs on user's machine). Auto-detected from credentials
             when omitted.
@@ -112,8 +127,13 @@ async def extract(
         p = Path(file)
         if not p.is_file():
             return f"Error: File not found: {file}"
+        if schema is None and not config_id and not artifact_id:
+            return (
+                "Error: extract needs a schema, or a config_id saved in the ClicheFactory "
+                "web app.\nHint: No schema yet? Call draft_model with the fields the user wants."
+            )
 
-        schema_dict = resolve_schema(schema)
+        schema_dict = resolve_schema(schema) if schema is not None else None
 
         client = build_client(
             mode=mode,
@@ -123,7 +143,13 @@ async def extract(
             ocr_api_key=ocr_api_key,
         )
 
-        cliche = client.cliche(schema_dict, artifact_id=artifact_id)
+        if config_id and client.mode != "service":
+            return (
+                "Error: config_id needs service mode: the config is stored on ClicheFactory.\n"
+                'Hint: Drop mode="local", and set CLICHEFACTORY_API_KEY if it is not set.'
+            )
+
+        cliche = client.cliche(schema_dict, artifact_id=artifact_id, config_id=config_id)
         cost = None
         if include_cost:
             if client.mode != "service":
@@ -164,7 +190,9 @@ async def draft_model(
     Use it when the user says what they want from their documents but has no
     schema. Then pass the returned json_schema to extract as `schema`. Service
     mode only (needs CLICHEFACTORY_API_KEY); one flat charge per draft, see
-    balance.
+    balance. If a model and its key are configured (LLM_MODEL_NAME and
+    LLM_API_KEY), the draft runs on them at the BYOK rate. The same request
+    within 24 hours returns the same draft without a second charge.
 
     Args:
         description: What to extract, in any language, e.g. "From vehicle
@@ -188,10 +216,18 @@ async def draft_model(
         - credits_used.
     """
     try:
-        data = await request_model_draft(
-            description=description, current_model=current_model, language=language
+        client = build_client(mode="service")
+        draft = await client.draft_model_async(
+            description, current_model=current_model, language=language
         )
-        return json.dumps(data, indent=2, ensure_ascii=False)
+        return json.dumps(draft.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    except ModelDraftError as e:
+        if e.info.code == "draft.insufficient_credits":
+            return (
+                "Error: Not enough credits to draft a schema.\n"
+                "Hint: Call balance to see what is left; the user tops up at clichefactory.com."
+            )
+        return format_error(e)
     except Exception as e:
         return format_error(e)
 

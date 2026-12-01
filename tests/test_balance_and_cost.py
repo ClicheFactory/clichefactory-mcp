@@ -48,7 +48,8 @@ class _FakeClient:
         self.mode = mode
         self.calls: list = []
 
-    def cliche(self, schema, artifact_id=None):
+    def cliche(self, schema, artifact_id=None, config_id=None):
+        self.cliche_args = {"schema": schema, "artifact_id": artifact_id, "config_id": config_id}
         return _FakeCliche(self.calls)
 
     async def balance_async(self):
@@ -119,3 +120,41 @@ def test_extract_include_cost_in_local_mode_is_a_clear_error(fake_client, doc):
     out = asyncio.run(server.extract(file=doc, schema=SCHEMA, include_cost=True))
     assert out.startswith("Error: include_cost needs service mode")
     assert client.calls == []
+
+
+# ---------- config_id ----------
+
+
+def test_extract_with_a_saved_config_needs_no_schema(fake_client, doc):
+    client = fake_client()
+    out = json.loads(asyncio.run(server.extract(file=doc, config_id="cfg-123")))
+    assert out == {"invoice_number": "INV-1"}
+    assert client.cliche_args == {"schema": None, "artifact_id": None, "config_id": "cfg-123"}
+
+
+def test_inline_schema_goes_with_the_config(fake_client, doc):
+    client = fake_client()
+    asyncio.run(server.extract(file=doc, schema=SCHEMA, config_id="cfg-123", extraction_mode="fast"))
+    assert client.cliche_args["schema"] == SCHEMA
+    assert client.cliche_args["config_id"] == "cfg-123"
+    assert client.calls[0]["mode"] == "fast"
+
+
+def test_extract_needs_a_schema_or_a_config(fake_client, doc):
+    fake_client()
+    out = asyncio.run(server.extract(file=doc))
+    assert out.startswith("Error: extract needs a schema, or a config_id")
+    assert "draft_model" in out
+
+
+def test_config_id_needs_service_mode(fake_client, doc):
+    fake_client(mode="local")
+    out = asyncio.run(server.extract(file=doc, config_id="cfg-123", mode="local"))
+    assert out.startswith("Error: config_id needs service mode")
+
+
+def test_extract_tool_advertises_config_id():
+    (tool,) = [t for t in asyncio.run(server.mcp.list_tools()) if t.name == "extract"]
+    assert "config_id" in tool.inputSchema["properties"]
+    assert "schema" not in tool.inputSchema.get("required", [])
+    assert "trained model" in tool.description
