@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (pre-1.0: minor for additive features, patch for bugfix / dependency
 bump / docs).
 
+## [0.4.1] — 2026-12-01
+
+### Fixed
+
+- **Docs: local mode with `uvx`.** The local-mode client config ran
+  `uvx clichefactory-mcp`, which installs the server without the `local`
+  extras, so local extraction failed with missing modules however the extras
+  had been installed with `pip`. It is now
+  `uvx --from "clichefactory-mcp[local]" clichefactory-mcp`, in the README and
+  both skills, with a note on running a `pip`-installed copy instead.
+  ([#1](https://github.com/ClicheFactory/clichefactory-mcp/issues/1))
+
 ## [0.4.0] — 2026-12-01
 
 ### Added

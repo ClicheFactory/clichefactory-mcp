@@ -22,7 +22,7 @@ The plugin provides the `clichefactory` MCP server with these tools:
 1. User needs a ClicheFactory API key from [clichefactory.com → Settings → API Keys](https://clichefactory.com) (`cliche-...`).
 2. Set `CLICHEFACTORY_API_KEY` in the MCP server environment, or run `clichefactory configure` once in a terminal (saves to `~/.clichefactory/config.toml`).
 
-**Advanced: local mode** (BYOK) — requires `LLM_MODEL_NAME` and `LLM_API_KEY`, plus `pip install "clichefactory-mcp[local]"`. Only use when the user explicitly wants on-machine extraction.
+**Advanced: local mode** (BYOK) — requires `LLM_MODEL_NAME` and `LLM_API_KEY`, plus the server started with the local extras (`uvx --from "clichefactory-mcp[local]" clichefactory-mcp`; plain `uvx clichefactory-mcp` leaves them out, and `doctor` then lists them as not installed). Only use when the user explicitly wants on-machine extraction.
 
 Environment variables take precedence over the config file.
 
