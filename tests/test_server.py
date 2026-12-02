@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_tools_are_registered():
     tools = {t.name for t in asyncio.run(mcp.list_tools())}
-    assert {"extract", "to_markdown", "doctor"} <= tools
+    assert {"extract", "draft_model", "to_markdown", "doctor", "balance", "list_configs"} <= tools
 
 
 def test_extract_missing_file_is_a_readable_error():

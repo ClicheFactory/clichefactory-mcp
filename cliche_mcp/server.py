@@ -11,7 +11,7 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from clichefactory.errors import ModelDraftError
+from clichefactory.errors import ModelDraftError, NotFoundError
 
 from cliche_mcp.helpers import (
     build_client,
@@ -29,7 +29,9 @@ mcp = FastMCP(
         "- draft_model: Turn a plain-language list of fields into a schema for extract.\n"
         "- to_markdown: Convert a document to readable markdown.\n"
         "- doctor: Check configuration and dependencies.\n"
-        "- balance: Show the credit balance and how many pages it still buys.\n\n"
+        "- balance: Show the credit balance and how many pages it still buys.\n"
+        "- list_configs: List the setups saved in the ClicheFactory web app, or show "
+        "one with its schema.\n\n"
         "Default execution mode is service (ClicheFactory cloud) — best quality, "
         "requires CLICHEFACTORY_API_KEY from clichefactory.com → Settings → API Keys.\n"
         "Local mode (BYOK) is available via mode=\"local\" for advanced users.\n\n"
@@ -38,7 +40,8 @@ mcp = FastMCP(
         "If the user has a setup saved in the ClicheFactory web app (a config_id, "
         "cfg-...), pass it to extract instead of a schema: it brings the schema, the "
         "mode, any model they trained and their own model key. This is how a trained "
-        "model is used from here.\n\n"
+        "model is used from here. If the user mentions a saved setup, call "
+        "list_configs and pass the matching config_id to extract.\n\n"
         "Schemas are JSON Schema. enum limits a field to listed values; pattern, "
         "minLength/maxLength and minimum/maximum are checked; a boolean field comes "
         "back as JSON true or false (null when an optional one isn't answered). "
@@ -329,5 +332,65 @@ async def balance() -> str:
         bal = await client.balance_async()
         data = bal.model_dump(mode="json", include=_BALANCE_FIELDS)
         return json.dumps(data, indent=2, ensure_ascii=False)
+    except Exception as e:
+        return format_error(e)
+
+
+# What list_configs shows per config. Leaves out tenant_id and the generation
+# settings; the model key itself is never in the API response.
+_CONFIG_FIELDS = {
+    "config_id",
+    "name",
+    "extraction_mode",
+    "has_schema",
+    "artifact_id",
+    "model_name",
+    "has_byok_key",
+    "updated_at",
+}
+
+
+@mcp.tool()
+async def list_configs(config_id: str | None = None) -> str:
+    """List the setups the user saved in the ClicheFactory web app, or show one.
+
+    Use it when the user mentions a saved setup ("my invoice config", "the
+    trained model") instead of asking them for its ID: find the matching
+    config_id here and pass it to extract. Service mode only: it reads the
+    account of the configured CLICHEFACTORY_API_KEY. Not billed.
+
+    Args:
+        config_id: Omit to list all configs. Pass one (cfg-...) to see that
+            config with its json_schema: the fields extract returns with it.
+
+    Returns:
+        Without config_id: JSON {"configs": [...]}, newest publish first, each
+        with config_id, name, extraction_mode (null for the default),
+        has_schema, artifact_id (a trained model, or null), model_name,
+        has_byok_key (whether it carries the user's own model key; the key is
+        never shown) and updated_at (last publish). An empty list means
+        nothing is published yet: the user saves configs in the web app under
+        Library → Configs.
+        With config_id: the same fields for that config plus json_schema
+        (null when it has none, e.g. a trained model that brings its own).
+    """
+    try:
+        client = build_client(mode="service")
+        if not (config_id and config_id.strip()):  # "" from an assistant means "list"
+            configs = await client.configs_async()
+            data: dict[str, Any] = {
+                "configs": [c.model_dump(mode="json", include=_CONFIG_FIELDS) for c in configs]
+            }
+        else:
+            cfg = await client.config_async(config_id)
+            data = cfg.model_dump(mode="json", include=_CONFIG_FIELDS | {"json_schema"})
+        return json.dumps(data, indent=2, ensure_ascii=False)
+    except NotFoundError as e:
+        # The SDK's hint names client.configs(); point the assistant at this tool instead.
+        return (
+            f"Error: {e}\n"
+            "Hint: Call list_configs without a config_id to see the IDs in this account. "
+            "A revoked config, or one from another account, is not found either."
+        )
     except Exception as e:
         return format_error(e)

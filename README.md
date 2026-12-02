@@ -38,6 +38,7 @@ That's it — one env var (`CLICHEFACTORY_API_KEY`) or a config file, and you're
 | `to_markdown` | Convert a document to markdown text |
 | `doctor` | Check configuration, dependencies, and system binaries |
 | `balance` | Show your credit balance and how many pages it still buys (service mode) |
+| `list_configs` | List the configs saved in the web app, or show one with its schema (service mode) |
 
 ### `extract`
 
@@ -99,6 +100,10 @@ Runs diagnostics on the ClicheFactory setup — config file, API keys, Python de
 ### `balance`
 
 The credit balance of the account your `CLICHEFACTORY_API_KEY` belongs to: credits, free extraction pages left, and for each extraction mode (`fast`, `balanced`, `robust`) and to-markdown, how many pages the balance still buys. Useful before a large batch. Service mode only.
+
+### `list_configs`
+
+The configs saved and published in the [ClicheFactory web app](https://clichefactory.com) for the account your `CLICHEFACTORY_API_KEY` belongs to, so the assistant can find the `config_id` for *"use my invoice setup"* instead of asking for it. Without an argument it lists them, newest publish first: `config_id`, `name`, `extraction_mode`, `has_schema`, `artifact_id` (a trained model), `model_name`, `has_byok_key` and `updated_at`. Pass a `config_id` to get that one config plus its `json_schema`, the fields `extract` will return with it. The model key is never returned (`has_byok_key` only says whether there is one). Service mode only, not billed.
 
 ## Execution Modes
 
@@ -200,7 +205,7 @@ Register the MCP server with your [OpenClaw](https://github.com/openclaw/opencla
 openclaw mcp set clichefactory '{"command":"uvx","args":["clichefactory-mcp"],"env":{"CLICHEFACTORY_API_KEY":"cliche-your-key-here"}}'
 ```
 
-Verify with `openclaw mcp list`. The agent can now use the `extract`, `draft_model`, `to_markdown`, `doctor` and `balance` tools in any conversation.
+Verify with `openclaw mcp list`. The agent can now use the `extract`, `draft_model`, `to_markdown`, `doctor`, `balance` and `list_configs` tools in any conversation.
 
 An OpenClaw skill with agent instructions is also available in [`integrations/openclaw/`](integrations/openclaw/SKILL.md). To install it into your workspace:
 

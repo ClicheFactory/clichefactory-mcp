@@ -59,9 +59,16 @@ Checks configuration, Python dependencies, and system binaries. Call this when e
 
 Shows the credit balance and, per extraction mode, how many pages it still buys. Call it before a large batch. To see what one extraction cost, pass `include_cost: true` to `extract`: the output becomes `{"result": ..., "cost": {"pages", "credits_used", "credits_per_page"}}`. Service mode only.
 
+### list_configs
+
+Lists the configs saved in the ClicheFactory web app for this API key's account, newest publish first: `config_id`, `name`, `extraction_mode`, `has_schema`, `artifact_id`, `model_name`, `has_byok_key` and `updated_at`. With a `config_id`, returns that config plus its `json_schema` (the fields `extract` returns). The model key is never shown. Service mode only, not billed.
+
+**Parameters:**
+- `config_id` — optional; omit to list all
+
 ## Workflow
 
-1. If the user has a setup saved in the ClicheFactory web app (a `config_id`), pass it to `extract` instead of a schema.
+1. If the user has a setup saved in the ClicheFactory web app (a `config_id`), pass it to `extract` instead of a schema. If they mention one without its ID, call `list_configs` and pass the matching `config_id`.
 2. If the user describes the fields but has no schema, call `draft_model`, tell them what its `notes` say, and use its `json_schema`.
 3. Otherwise, call `to_markdown` to see the document, and build a JSON schema from what you see.
 4. Call `extract` with the file and schema (service mode is the default).
