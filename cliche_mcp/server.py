@@ -5,6 +5,7 @@ Exposes document extraction and conversion tools via the Model Context Protocol.
 """
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -20,43 +21,27 @@ from cliche_mcp.helpers import (
     run_doctor,
 )
 
-mcp = FastMCP(
-    "clichefactory-mcp",
-    instructions=(
-        "ClicheFactory MCP server for structured data extraction from documents.\n\n"
-        "Tools:\n"
-        "- extract: Pull structured JSON from a document using a schema.\n"
-        "- draft_model: Turn a plain-language list of fields into a schema for extract.\n"
-        "- to_markdown: Convert a document to readable markdown.\n"
-        "- doctor: Check configuration and dependencies.\n"
-        "- balance: Show the credit balance and how many pages it still buys.\n"
-        "- list_configs: List the setups saved in the ClicheFactory web app, or show "
-        "one with its schema.\n\n"
-        "Default execution mode is service (ClicheFactory cloud) — best quality, "
-        "requires CLICHEFACTORY_API_KEY from clichefactory.com → Settings → API Keys.\n"
-        "Local mode (BYOK) is available via mode=\"local\" for advanced users.\n\n"
-        "No schema yet? Call draft_model with what the user wants extracted, read its "
-        "notes, then pass its json_schema to extract as the schema.\n\n"
-        "If the user has a setup saved in the ClicheFactory web app (a config_id, "
-        "cfg-...), pass it to extract instead of a schema: it brings the schema, the "
-        "mode, any model they trained and their own model key. This is how a trained "
-        "model is used from here. If the user mentions a saved setup, call "
-        "list_configs and pass the matching config_id to extract.\n\n"
-        "Schemas are JSON Schema. enum limits a field to listed values; pattern, "
-        "minLength/maxLength and minimum/maximum are checked; a boolean field comes "
-        "back as JSON true or false (null when an optional one isn't answered). "
-        "A value that breaks enum or pattern is a validation error naming the field.\n\n"
-        "If extraction fails, call doctor to check credentials. "
-        "If extract returns a validation error, try to_markdown first to inspect the "
-        "document, then build a better schema from what you see.\n\n"
-        "Run doctor when something fails to check what is configured. "
-        "Before a large batch, call balance to check there are enough pages left; "
-        "pass include_cost=true to extract to see what each call cost."
-    ),
-)
+# The instructions and the schema rules in extract's description are generated
+# from the clichefactory package's agent docs by scripts/render_docs.py, with
+# docs_src/ as the frames; tests/test_docs.py fails when they are stale.
+_DOCS = Path(__file__).parent / "docs"
+
+
+def _doc(name: str) -> str:
+    return (_DOCS / name).read_text(encoding="utf-8").strip()
+
+
+def _with_schema_rules(fn: Any) -> Any:
+    """Put the shared schema rules where the docstring says ``{schema_rules}``."""
+    fn.__doc__ = inspect.cleandoc(fn.__doc__ or "").replace("{schema_rules}", _doc("schema.md"))
+    return fn
+
+
+mcp = FastMCP("clichefactory-mcp", instructions=_doc("instructions.md"))
 
 
 @mcp.tool()
+@_with_schema_rules
 async def extract(
     file: str,
     schema: str | dict[str, Any] | None = None,
@@ -85,17 +70,8 @@ async def extract(
         file: Absolute path to the document file.
         schema: Either an absolute file path to a JSON schema, or an inline
             JSON schema object, e.g. the json_schema from draft_model. Required
-            unless config_id or artifact_id is given. Example:
-            {"type": "object", "properties": {
-                "invoice_number": {"type": "string"},
-                "total": {"type": "number"},
-                "document_type": {"type": "string", "enum": ["invoice", "credit_note", "other"]},
-                "is_paid": {"type": "boolean", "description": "True if marked as paid"}},
-             "required": ["invoice_number", "document_type"]}
-            Fields not in "required" may come back null. enum values are the
-            only ones accepted; pattern, minLength/maxLength and minimum/maximum
-            are checked too, and a value that breaks one is a validation error.
-            A boolean comes back as true or false, never as "yes"/"no".
+            unless config_id or artifact_id is given. How schemas behave is
+            below.
         config_id: ID of a setup the user saved and published in the
             ClicheFactory web app (cfg-..., Library → Configs). It supplies the
             schema, the extraction mode, a trained model if they have one, and
@@ -125,6 +101,8 @@ async def extract(
     Returns:
         JSON string with the extracted data matching the provided schema
         (wrapped with its cost when include_cost is true).
+
+    {schema_rules}
     """
     try:
         p = Path(file)

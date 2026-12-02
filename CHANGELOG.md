@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (pre-1.0: minor for additive features, patch for bugfix / dependency
 bump / docs).
 
+## [0.6.0] — 2026-12-02
+
+### Changed
+
+- **The skills, the instructions and the shared tool docs are generated** from
+  the workflows written once in the clichefactory package
+  (`clichefactory.agent_docs`), which Emio's `llms.txt` and the SDK's
+  published skill are rendered from too. `skills/clichefactory/SKILL.md`,
+  `integrations/openclaw/SKILL.md`, the server's instructions and the schema
+  rules in `extract`'s description come from there, rendered for these tools;
+  the tool lists and the OpenClaw tool sections come from the tools' own
+  descriptions. `scripts/render_docs.py` regenerates them, with `docs_src/` as
+  the frames, and `tests/test_docs.py` fails when a copy is stale or when a
+  workflow names a tool or parameter this server does not have.
+  ([#8](https://github.com/ClicheFactory/clichefactory-mcp/issues/8))
+- **More in the instructions.** Assistants get the same workflows as the
+  skills: drafting a schema, using a saved config, many documents and emails
+  (check `balance` first; an email is one page plus its attachments), and what
+  to do when an extraction fails.
+- Requires `clichefactory>=0.13.0` (for `clichefactory.agent_docs`).
+
 ## [0.5.0] — 2026-12-02
 
 ### Added

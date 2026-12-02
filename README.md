@@ -249,9 +249,11 @@ clichefactory-mcp` in the environment you installed it into) and leave `"args"` 
 
 Pass `mode="local"` explicitly in tool calls, or run `clichefactory configure --local` to set local as the default in `~/.clichefactory/config.toml`.
 
-## Supported File Types
+<!-- agent-docs:file-types -->
+## Supported files
 
-PDF, PNG, JPG, JPEG, WebP, GIF, BMP, DOCX, DOC, ODT, XLSX, CSV, EML, TXT, MD.
+PDF (with a text layer or scanned), images (PNG, JPG, WebP, GIF, BMP), Word (DOCX, DOC, ODT), Excel (XLSX, and XLS from Excel 97-2003), CSV, emails (EML, and Outlook MSG) with their attachments, TXT and MD. XLS and MSG are read by the service only, not in local mode.
+<!-- /agent-docs:file-types -->
 
 ## Differences from the CLI
 
@@ -277,6 +279,24 @@ uv run clichefactory-mcp
 # Inspect available tools (requires mcp CLI)
 uv run mcp dev cliche_mcp/server.py
 ```
+
+### Generated docs
+
+The two `SKILL.md` files, the server's instructions (`cliche_mcp/docs/instructions.md`),
+the schema rules in `extract`'s description (`cliche_mcp/docs/schema.md`) and the
+"Supported files" section above are generated. The workflows and reference in them are
+written once in the `clichefactory` package (`clichefactory/agent_docs`), where Emio's
+`llms.txt` and the SDK's published skill come from too; the frames in `docs_src/` hold
+what is this server's own, and the tool lists come from the tools' descriptions. Edit
+those, then:
+
+```bash
+uv run python scripts/render_docs.py
+```
+
+`tests/test_docs.py` fails while a generated file is stale, or when a workflow names a
+tool or parameter the server does not have. After bumping the `clichefactory` pin, run
+the script and commit what changed.
 
 ## License
 
