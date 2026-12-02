@@ -109,8 +109,9 @@ def test_list_configs_is_registered_and_described():
 
 def test_instructions_point_at_list_configs():
     text = server.mcp.instructions
-    assert "- list_configs:" in text
-    assert "call list_configs and pass the matching config_id to extract" in text
+    assert "- `list_configs`:" in text
+    assert "mentions a saved setup but not its ID, call `list_configs`" in text
+    assert "Call `extract` with `config_id` instead of `schema`" in text
 
 
 def test_list_returns_the_useful_fields(fake_client):
