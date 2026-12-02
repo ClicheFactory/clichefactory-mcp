@@ -14,6 +14,7 @@ The plugin provides the `clichefactory` MCP server with these tools:
 - `to_markdown`: Convert a document to readable markdown before building a schema or debugging extraction.
 - `doctor`: Check configuration, dependencies, credentials, and system binaries.
 - `balance`: Show the credit balance and how many pages it still buys. Check it before a large batch; pass `include_cost: true` to `extract` to see what each call cost.
+- `list_configs`: List the configs saved in the ClicheFactory web app (ID, name, mode, trained model, own model key, last publish), or pass a `config_id` to see that config's `json_schema`.
 
 ## Configuration
 
@@ -28,7 +29,7 @@ Environment variables take precedence over the config file.
 
 ## Workflow
 
-1. If the user has a setup saved in the ClicheFactory web app (a `config_id`, `cfg-...`), pass it to `extract` instead of a schema: it brings the schema, the mode, any model they trained and their own model key.
+1. If the user has a setup saved in the ClicheFactory web app (a `config_id`, `cfg-...`), pass it to `extract` instead of a schema: it brings the schema, the mode, any model they trained and their own model key. If they mention a saved setup without its ID, call `list_configs` and pass the matching `config_id` to `extract`.
 2. If the user describes the fields but has no schema, call `draft_model` with their description. Tell them what its `notes` say, and use its `json_schema` as the schema. To change it, call `draft_model` again with `current_model` set to the returned `model`.
 3. Otherwise, if the user gives a document and no schema, call `to_markdown` first to inspect the contents, then build a JSON schema from the requested fields and the document.
 4. Call `extract` with the file path and schema (service mode is the default).

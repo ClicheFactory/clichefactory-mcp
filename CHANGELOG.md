@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (pre-1.0: minor for additive features, patch for bugfix / dependency
 bump / docs).
 
+## [0.5.0] — 2026-12-02
+
+### Added
+
+- **`list_configs` tool.** An assistant can now find a saved `config_id`
+  instead of asking the user to copy `cfg-...` out of the web app. Without an
+  argument it lists the configs published in the web app for the API key's
+  account, newest first: `config_id`, `name`, `extraction_mode`, `has_schema`,
+  `artifact_id`, `model_name`, `has_byok_key` and `updated_at`. With a
+  `config_id` it returns that config plus its `json_schema`, so the assistant
+  can see which fields `extract` will return. The model key is never shown.
+  Service mode only, not billed. The server instructions now say to call it
+  when the user mentions a saved setup.
+  ([#11](https://github.com/ClicheFactory/clichefactory-mcp/issues/11))
+
+### Changed
+
+- Requires `clichefactory>=0.12.0` (for `client.configs()` /
+  `client.config()`).
+
 ## [0.4.1] — 2026-12-01
 
 ### Fixed
