@@ -24,6 +24,12 @@ Get your API key at [clichefactory.com → Settings → API Keys](https://cliche
 
 Verify with `openclaw mcp list`.
 
+To customise extraction (`start_training`), training runs on the user's own model key, read from the server's environment. Add it to the same `env`, never to the conversation:
+
+```bash
+openclaw mcp set clichefactory '{"command":"uvx","args":["clichefactory-mcp"],"env":{"CLICHEFACTORY_API_KEY":"cliche-your-key","CLICHEFACTORY_LLM_API_KEY":"your-openai-key"}}'
+```
+
 ## MCP Tools
 
 <!-- mcp-tools: sections level=3 -->

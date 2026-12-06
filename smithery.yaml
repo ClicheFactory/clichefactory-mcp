@@ -11,10 +11,10 @@ startCommand:
         description: "ClicheFactory API key from Settings → API Keys (cliche-...). Free pages at clichefactory.com."
       LLM_MODEL_NAME:
         type: string
-        description: "Optional — model name for local/BYOK mode only."
+        description: "Optional — model name for local/BYOK mode."
       LLM_API_KEY:
         type: string
-        description: "Optional — LLM provider API key for local/BYOK mode only."
+        description: "Optional — LLM provider API key, for local/BYOK mode and for training (start_training)."
       OCR_MODEL_NAME:
         type: string
         description: "Optional OCR/VLM model override."
