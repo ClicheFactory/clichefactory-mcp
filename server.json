@@ -8,13 +8,13 @@
     "url": "https://github.com/ClicheFactory/clichefactory-mcp",
     "source": "github"
   },
-  "version": "0.6.0",
+  "version": "0.7.0",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "clichefactory-mcp",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -31,11 +31,11 @@
         },
         {
           "name": "LLM_MODEL_NAME",
-          "description": "Optional — model name for local/BYOK mode only."
+          "description": "Optional — model name for local/BYOK mode."
         },
         {
           "name": "LLM_API_KEY",
-          "description": "Optional — LLM provider API key for local/BYOK mode only.",
+          "description": "Optional — LLM provider API key, for local/BYOK mode and for training (start_training).",
           "isSecret": true
         },
         {

@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 (pre-1.0: minor for additive features, patch for bugfix / dependency
 bump / docs).
 
+## [0.7.0] — 2026-12-06
+
+### Added
+
+- **Customise extraction: four tools.** When extraction works but is not
+  accurate enough on the user's documents, an assistant can now run the same
+  four steps as the SDK and the REST API:
+  ([#14](https://github.com/ClicheFactory/clichefactory-mcp/issues/14))
+  - `create_review_batch`: local `files` (uploaded first) and one of
+    `schema`, a drafted `model` or a saved `config_id`, plus an optional
+    `name`. Returns `batch_id`, `review_url` and `status`. The link is for a
+    person who knows the documents, not for the assistant; the tool says so.
+  - `get_review_batch`: `status`, `review_url` and the `items` counts
+    (`total`, `prefilled`, `failed`, `reviewed`, `corrected`).
+  - `start_training`: `batch_id` and `provider_model`. The model key is read
+    from the server's environment (`CLICHEFACTORY_LLM_API_KEY`, or
+    `LLM_API_KEY`), never taken as a tool argument and never put in a
+    result, so it stays out of the conversation. Leave `provider_model` out
+    when the batch came from a `config_id` with a model key. A key configured
+    with `LLM_MODEL_NAME` for another provider is refused before anything is
+    sent. A batch or account that is already training, too few reviewed
+    documents, or no credits come back with a hint naming these tools.
+  - `get_training`: `status`, `progress`, `error`, `scores.untrained` vs
+    `scores.trained` and, once published, the trained `config_id`.
+- **The "customise" workflow** in the skills and the server instructions,
+  rendered from the clichefactory package's agent docs like the others, and
+  `tests/test_docs.py` holds the tools to the names the workflow uses.
+
+### Changed
+
+- `LLM_API_KEY` is no longer described as local mode only: `start_training`
+  sends it (README, `server.json`, `smithery.yaml`).
+- Requires `clichefactory>=0.15.0` (for the review batch and training
+  methods, and the workflow).
+
 ## [0.6.0] — 2026-12-02
 
 ### Changed

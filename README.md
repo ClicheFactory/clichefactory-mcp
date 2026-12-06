@@ -39,6 +39,10 @@ That's it — one env var (`CLICHEFACTORY_API_KEY`) or a config file, and you're
 | `doctor` | Check configuration, dependencies, and system binaries |
 | `balance` | Show your credit balance and how many pages it still buys (service mode) |
 | `list_configs` | List the configs saved in the web app, or show one with its schema (service mode) |
+| `create_review_batch` | Customise: send sample documents to be prefilled and reviewed by a person (service mode) |
+| `get_review_batch` | Customise: a review batch's status, review link and how many documents are reviewed |
+| `start_training` | Customise: train a model on the reviewed documents, with your own model key |
+| `get_training` | Customise: a training run's status, scores and, when done, the trained `config_id` |
 
 ### `extract`
 
@@ -105,6 +109,17 @@ The credit balance of the account your `CLICHEFACTORY_API_KEY` belongs to: credi
 
 The configs saved and published in the [ClicheFactory web app](https://clichefactory.com) for the account your `CLICHEFACTORY_API_KEY` belongs to, so the assistant can find the `config_id` for *"use my invoice setup"* instead of asking for it. Without an argument it lists them, newest publish first: `config_id`, `name`, `extraction_mode`, `has_schema`, `artifact_id` (a trained model), `model_name`, `has_byok_key` and `updated_at`. Pass a `config_id` to get that one config plus its `json_schema`, the fields `extract` will return with it. The model key is never returned (`has_byok_key` only says whether there is one). Service mode only, not billed.
 
+### Customising: `create_review_batch`, `get_review_batch`, `start_training`, `get_training`
+
+For when extraction works but is not accurate enough on your documents. Four steps, the same as the [SDK's](https://pypi.org/project/clichefactory/) and the REST API's:
+
+1. `create_review_batch` with 20 to 50 sample documents (local paths, uploaded first) and the schema you extract with (`schema`, a drafted `model` or a saved `config_id`). Each document is prefilled with an extraction, billed as extraction. It returns a `batch_id` and a `review_url`.
+2. The `review_url` is for a person who knows the documents: they open it in a browser, with no account, and confirm or correct the values. The assistant gives you the link to forward and never reviews the items itself. `get_review_batch` shows how many are reviewed; training needs at least 10.
+3. `start_training` with the `batch_id` and the model to train for (`provider_model`, an `openai/`, `anthropic/` or `gemini/` model). It runs on your own key for that provider, which the server reads from `CLICHEFACTORY_LLM_API_KEY` in its environment: it is never a tool argument and never appears in a result, so it stays out of the conversation. A batch made from a `config_id` that has a model key needs neither. A run that succeeds is billed a flat training fee.
+4. `get_training` reports the run, about once a minute: when it has succeeded, `scores.untrained` vs `scores.trained` and the trained `config_id`, which `extract` then takes in place of a schema.
+
+Service mode only; needs a paid account with credits.
+
 ## Execution Modes
 
 The server defaults to **service mode** (ClicheFactory cloud). Local mode is available for BYOK / air-gapped use.
@@ -147,8 +162,8 @@ Set these in your MCP client configuration (see below) or in `~/.clichefactory/c
 |----------|----------|-------------|
 | `CLICHEFACTORY_API_KEY` | **Yes** (service mode) | ClicheFactory API key from Settings → API Keys (`cliche-...`) |
 | `CLICHEFACTORY_API_URL` | No | Override the default service URL (`https://api.clichefactory.com`); useful for local development against a self-hosted ClicheFactory backend |
-| `LLM_MODEL_NAME` | Local mode only | Model name, e.g. `gemini/gemini-3-flash-preview` |
-| `LLM_API_KEY` | Local mode only | API key for the LLM provider |
+| `LLM_MODEL_NAME` | Local mode | Model name, e.g. `gemini/gemini-3-flash-preview`. In service mode, set together with `LLM_API_KEY`, `extract` and `draft_model` run on your own model and key (BYOK) |
+| `CLICHEFACTORY_LLM_API_KEY` or `LLM_API_KEY` | Local mode; `start_training` | API key for the LLM provider. `start_training` sends it as the key for the model it trains. The two names are one setting; `CLICHEFACTORY_LLM_API_KEY` wins if both are set |
 | `OCR_MODEL_NAME` | No | Separate OCR/VLM model (defaults to main model) |
 | `OCR_API_KEY` | No | API key for OCR model (defaults to main key) |
 
@@ -205,7 +220,7 @@ Register the MCP server with your [OpenClaw](https://github.com/openclaw/opencla
 openclaw mcp set clichefactory '{"command":"uvx","args":["clichefactory-mcp"],"env":{"CLICHEFACTORY_API_KEY":"cliche-your-key-here"}}'
 ```
 
-Verify with `openclaw mcp list`. The agent can now use the `extract`, `draft_model`, `to_markdown`, `doctor`, `balance` and `list_configs` tools in any conversation.
+Verify with `openclaw mcp list`. The agent can now use the `extract`, `draft_model`, `to_markdown`, `doctor`, `balance`, `list_configs`, `create_review_batch`, `get_review_batch`, `start_training` and `get_training` tools in any conversation. For `start_training`, add `CLICHEFACTORY_LLM_API_KEY` (your key for the model you train) to the same `env`.
 
 An OpenClaw skill with agent instructions is also available in [`integrations/openclaw/`](integrations/openclaw/SKILL.md). To install it into your workspace:
 

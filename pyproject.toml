@@ -14,7 +14,7 @@ classifiers = [
 ]
 dependencies = [
     "mcp[cli]>=1.0.0,<2",
-    "clichefactory>=0.13.0",
+    "clichefactory>=0.15.0",
 ]
 
 [project.optional-dependencies]

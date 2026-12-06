@@ -27,6 +27,8 @@ The plugin provides the `clichefactory` MCP server with these tools:
 
 **Advanced: local mode** (BYOK) — requires `LLM_MODEL_NAME` and `LLM_API_KEY`, plus the server started with the local extras (`uvx --from "clichefactory-mcp[local]" clichefactory-mcp`; plain `uvx clichefactory-mcp` leaves them out, and `doctor` then lists them as not installed). Only use when the user explicitly wants on-machine extraction.
 
+**Training** (`start_training`, to customise extraction) runs on the user's own model key, read from `CLICHEFACTORY_LLM_API_KEY` in the MCP server environment. Never ask the user to paste a key into the conversation; if it is missing, ask them to add it to the server's environment.
+
 Environment variables take precedence over the config file.
 
 ## Which workflow
@@ -36,6 +38,7 @@ Environment variables take precedence over the config file.
 3. The user gives a document and no description: call `to_markdown`, build a schema from what they ask for and what the document holds, then `extract`.
 4. Many documents, or emails: **Process many documents**.
 5. Something failed: **When an extraction fails**.
+6. Extraction works but is not accurate enough on the user's documents, and fixing the schema has not been enough: **Customise extraction for the user's documents**.
 
 <!-- include: workflows -->
 

@@ -141,6 +141,54 @@ def build_client(
 
 
 # ---------------------------------------------------------------------------
+# Training: the model key
+# ---------------------------------------------------------------------------
+
+def training_llm(provider_model: str) -> dict[str, Any]:
+    """``start_training``'s ``llm``: ``provider_model`` with the user's key for it.
+
+    The key comes from this server's environment (or the config file), as for
+    every other model setting, and never from a tool argument: an argument is
+    part of the conversation. When a model is configured too (LLM_MODEL_NAME),
+    the key goes with it, so its provider must be the one trained for.
+    """
+    cfg = load_config()
+    provider = provider_model.split("/", 1)[0]
+    key = resolve_model_api_key(cli_flag=None, cfg=cfg)
+    if not key:
+        raise ConfigurationError(
+            ErrorInfo(
+                code="mcp.missing_training_key",
+                message=f"No model key is configured for training {provider_model}.",
+                hint=(
+                    f"Ask the user to set CLICHEFACTORY_LLM_API_KEY (or LLM_API_KEY) to their {provider} key "
+                    "where this MCP server runs (the env of its entry in their MCP client "
+                    "config), then restart it. Never ask them to paste the key into the "
+                    "conversation."
+                ),
+            )
+        )
+    configured = resolve_model(cli_flag=None, cfg=cfg)
+    if "/" in provider_model and "/" in configured:
+        configured_provider = configured.split("/", 1)[0]
+        if configured_provider != provider:
+            raise ConfigurationError(
+                ErrorInfo(
+                    code="mcp.training_key_provider",
+                    message=(
+                        f"The model key configured for this server goes with {configured} "
+                        f"(LLM_MODEL_NAME), so it is not a {provider} key."
+                    ),
+                    hint=(
+                        f"Train for a {configured_provider}/ model instead, or ask the user to "
+                        f"set their {provider} key and model where this MCP server runs."
+                    ),
+                )
+            )
+    return {"provider_model": provider_model, "api_key": key}
+
+
+# ---------------------------------------------------------------------------
 # Diagnostics (mirrors `clichefactory doctor`)
 # ---------------------------------------------------------------------------
 
